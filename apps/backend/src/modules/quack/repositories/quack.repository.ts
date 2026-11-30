@@ -71,7 +71,8 @@ const mapPrismaQuackToDomain = (quack: PrismaQuackWithRelations): Quack => ({
   user: {
     id: quack.user.id,
     name: quack.user.name,
-    username: quack.user.username ?? '',
+    // Shown the way its owner typed it; username itself is the lower-cased login key.
+    username: quack.user.displayUsername ?? quack.user.username ?? '',
   },
   parentId: quack.parentId,
   deletedAt: quack.deletedAt,
