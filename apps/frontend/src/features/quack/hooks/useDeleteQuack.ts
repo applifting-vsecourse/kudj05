@@ -11,6 +11,8 @@ const toTombstone = (quack: Quack): Quack => ({
   createdAt: quack.createdAt,
   parentId: quack.parentId,
   replyCount: quack.replyCount,
+  likeCount: 0,
+  isLikedByMe: false,
   isDeleted: true,
   text: "",
   mood: null,

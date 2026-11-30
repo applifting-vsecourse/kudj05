@@ -22,6 +22,8 @@ const aQuack = (overrides: Partial<Quack> = {}): Quack => ({
   parentId: null,
   deletedAt: null,
   replyCount: 0,
+  likeCount: 0,
+  isLikedByMe: false,
   user: { id: 'u1', name: 'Caffeinated Duck', username: 'CaffeinatedDuck' },
   ...overrides,
 });
@@ -265,6 +267,77 @@ describe('QuacksService', () => {
       await expect(service.getReplies(user, 'nope')).rejects.toThrow(
         NotFoundException,
       );
+    });
+  });
+
+  describe('liking', () => {
+    const me = { id: 'u1', role: 'user' } as Identity;
+
+    // "Someone else's, my own, a reply": the service must not tell them apart.
+    it.each([
+      ["U1: someone else's quack", aRef('u2')],
+      ['U2: my own quack', aRef('u1')],
+      ['U3: a reply', aRef('u2', { parentId: 'q0' })],
+    ])('%s: saves my like and returns the new state', async (_label, ref) => {
+      const repository = mock<QuackRepository>();
+      repository.getQuackRef.mockResolvedValue(ref);
+      repository.saveLike.mockResolvedValue(true);
+      repository.getLikeState.mockResolvedValue({
+        likeCount: 3,
+        isLikedByMe: true,
+      });
+
+      const result = new QuacksService(repository).like(me, 'q1');
+
+      await expect(result).resolves.toEqual({
+        likeCount: 3,
+        isLikedByMe: true,
+      });
+      expect(repository.saveLike).toHaveBeenCalledWith('q1', 'u1');
+      expect(repository.getLikeState).toHaveBeenCalledWith('q1', 'u1');
+    });
+
+    it('U4: reports a missing or deleted quack', async () => {
+      const repository = mock<QuackRepository>();
+      repository.getQuackRef.mockResolvedValue(null);
+      repository.saveLike.mockResolvedValue(false);
+
+      const service = new QuacksService(repository);
+
+      await expect(
+        (async (): Promise<unknown> => service.like(me, 'q1'))(),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('U5: removes my like and returns the new state', async () => {
+      const repository = mock<QuackRepository>();
+      repository.getQuackRef.mockResolvedValue(aRef('u2'));
+      repository.deleteLike.mockResolvedValue(true);
+      repository.getLikeState.mockResolvedValue({
+        likeCount: 2,
+        isLikedByMe: false,
+      });
+
+      const result = new QuacksService(repository).unlike(me, 'q1');
+
+      await expect(result).resolves.toEqual({
+        likeCount: 2,
+        isLikedByMe: false,
+      });
+      expect(repository.deleteLike).toHaveBeenCalledWith('q1', 'u1');
+      expect(repository.getLikeState).toHaveBeenCalledWith('q1', 'u1');
+    });
+
+    it('U6: reports a missing or deleted quack when taking a like back', async () => {
+      const repository = mock<QuackRepository>();
+      repository.getQuackRef.mockResolvedValue(null);
+      repository.deleteLike.mockResolvedValue(false);
+
+      const service = new QuacksService(repository);
+
+      await expect(
+        (async (): Promise<unknown> => service.unlike(me, 'q1'))(),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 

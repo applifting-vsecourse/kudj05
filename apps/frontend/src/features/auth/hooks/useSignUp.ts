@@ -26,7 +26,12 @@ export function useSignUp() {
       if (error) throw new Error(error.message ?? "Sign up failed")
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: authKeys.session() })
+      // Nothing on this page observes the session, and an unobserved query isn't refetched by
+      // default: the route guard would read the cached "signed out" and send the user back here.
+      await queryClient.invalidateQueries({
+        queryKey: authKeys.session(),
+        refetchType: "all",
+      })
     },
   })
 }

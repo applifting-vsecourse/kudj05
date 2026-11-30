@@ -12,6 +12,8 @@ const aQuack = (overrides: Partial<Quack> = {}): Quack => ({
   parentId: null,
   deletedAt: null,
   replyCount: 0,
+  likeCount: 0,
+  isLikedByMe: false,
   user: { id: 'u1', name: 'Caffeinated Duck', username: 'caffeinatedduck' },
   ...overrides,
 });
@@ -61,6 +63,9 @@ describe('QuackResponseDto', () => {
       parentId: null,
       isDeleted: true,
       replyCount: 2,
+      // U8: the likes went with the content
+      likeCount: 0,
+      isLikedByMe: false,
     });
   });
 
@@ -73,5 +78,24 @@ describe('QuackResponseDto', () => {
       isDeleted: false,
       replyCount: 0,
     });
+  });
+
+  it('U7: sends the like count and whether the viewer likes it', () => {
+    const dto = QuackResponseDto.fromDomain(
+      aQuack({ likeCount: 3, isLikedByMe: true }),
+    );
+    expect(dto).toMatchObject({ likeCount: 3, isLikedByMe: true });
+  });
+
+  it('U8: sends no likes for a deleted quack, whatever is loaded with it', () => {
+    const dto = QuackResponseDto.fromDomain(
+      aQuack({
+        deletedAt: new Date(),
+        text: '',
+        likeCount: 3,
+        isLikedByMe: true,
+      }),
+    );
+    expect(dto).toMatchObject({ likeCount: 0, isLikedByMe: false });
   });
 });

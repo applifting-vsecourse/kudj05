@@ -22,6 +22,8 @@ const quack = (overrides: Partial<LiveQuack> = {}): LiveQuack => ({
   isDeleted: false,
   parentId: null,
   replyCount: 0,
+  likeCount: 0,
+  isLikedByMe: false,
   ...overrides,
 })
 
@@ -37,6 +39,8 @@ const tombstone = (replyCount: number): Quack => ({
   isDeleted: true,
   parentId: null,
   replyCount,
+  likeCount: 0,
+  isLikedByMe: false,
 })
 
 vi.mock("@/lib/api-client", () => ({ api: { delete: vi.fn(), get: vi.fn(), post: vi.fn() } }))

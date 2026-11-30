@@ -26,7 +26,11 @@ import {
 import { CreateQuackDto, CreateReplyDto } from './dto/create-quack.dto';
 import { ListQuacksDto } from './dto/list-quacks.dto';
 import { QuackPageResponseDto } from './dto/quack.page.response.dto';
-import { PollResponseDto, QuackResponseDto } from './dto/quack.response.dto';
+import {
+  LikeResponseDto,
+  PollResponseDto,
+  QuackResponseDto,
+} from './dto/quack.response.dto';
 import { VoteDto } from './dto/vote.dto';
 
 @ApiTags('quacks')
@@ -124,7 +128,7 @@ export class QuacksController {
     summary: 'Delete a quack or a reply',
     description:
       'Authors delete their own quacks; admins and moderators may delete any quack. ' +
-      'The text, mood, poll and votes are wiped; replies under it stay (docs/adr/0001).',
+      'The text, mood, poll, votes and likes are wiped; replies under it stay (docs/adr/0001).',
   })
   @ApiResponse({ status: 204, description: 'Deleted' })
   @ApiResponse({ status: 401, description: 'Not signed in' })
@@ -141,6 +145,30 @@ export class QuacksController {
     @Param('quackId') quackId: string,
   ): Promise<void> {
     await this.quacksService.deleteQuack(user, quackId);
+  }
+
+  @Put(':quackId/like')
+  @ApiOperation({ summary: 'Like a quack or a reply' })
+  @ApiResponse({ status: 200, type: LikeResponseDto })
+  @ApiResponse({ status: 401, description: 'Not signed in' })
+  @ApiResponse({ status: 404, description: 'Quack not found or deleted' })
+  async like(
+    @User() user: Identity,
+    @Param('quackId') quackId: string,
+  ): Promise<LikeResponseDto> {
+    return this.quacksService.like(user, quackId);
+  }
+
+  @Delete(':quackId/like')
+  @ApiOperation({ summary: 'Take your like back' })
+  @ApiResponse({ status: 200, type: LikeResponseDto })
+  @ApiResponse({ status: 401, description: 'Not signed in' })
+  @ApiResponse({ status: 404, description: 'Quack not found or deleted' })
+  async unlike(
+    @User() user: Identity,
+    @Param('quackId') quackId: string,
+  ): Promise<LikeResponseDto> {
+    return this.quacksService.unlike(user, quackId);
   }
 
   // PUT, not POST: "my vote in this poll is X" can be repeated safely, and the

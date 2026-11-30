@@ -22,6 +22,13 @@ export const pollSchema = z.object({
   myOptionId: z.string().nullable(),
 })
 
+const likeFields = {
+  likeCount: z.number().int().nonnegative(),
+  isLikedByMe: z.boolean(),
+}
+
+export const likeStateSchema = z.object(likeFields)
+
 const quackFields = {
   id: z.string(),
   mood: moodSchema.nullable(),
@@ -32,6 +39,7 @@ const quackFields = {
   parentId: z.string().nullable(),
   // Replies that aren't deleted.
   replyCount: z.number().int().nonnegative(),
+  ...likeFields,
 }
 
 export const quackSchema = z.discriminatedUnion("isDeleted", [
@@ -61,5 +69,6 @@ export const quackPageSchema = z.object({
 })
 
 export type Quack = z.infer<typeof quackSchema>
+export type LikeState = z.infer<typeof likeStateSchema>
 export type Poll = z.infer<typeof pollSchema>
 export type QuackPage = z.infer<typeof quackPageSchema>

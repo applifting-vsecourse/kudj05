@@ -46,7 +46,14 @@ export type Quack = {
   deletedAt: Date | null;
   // Replies that aren't deleted, counted from rows on every read.
   replyCount: number;
+  // Counted from rows on every read, never stored. See docs/adr/0002.
+  likeCount: number;
+  // Whether the viewer likes it.
+  isLikedByMe: boolean;
 };
+
+/** The likes of one quack as one viewer sees them. */
+export type LikeState = Pick<Quack, 'likeCount' | 'isLikedByMe'>;
 
 /** Who may delete a quack, and whether it is still there to delete or reply to. */
 export type QuackRef = {

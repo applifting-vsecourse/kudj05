@@ -1,10 +1,8 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { toNodeHandler } from 'better-auth/node';
-import * as cookieParser from 'cookie-parser';
-import * as express from 'express';
 import { AppModule } from './app.module';
-import { BetterAuth } from './shared/auth/providers/better-auth.provider';
+import { configureApp } from './app.setup';
 import { Config } from './shared/config/config.service';
 
 /**
@@ -13,28 +11,14 @@ import { Config } from './shared/config/config.service';
  */
 async function main(): Promise<void> {
   // Create NestJS application instance
-  const app = await NestFactory.create(AppModule, { bufferLogs: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bufferLogs: false,
+  });
 
   // Get configuration service
   const config = app.get(Config);
 
-  // Configure CORS - Allows cross-origin requests from specific origins
-  app.enableCors({
-    origin: [config.backendUrl, config.frontendUrl],
-    credentials: true,
-  });
-
-  // Setup cookie parser middleware
-  app.use(cookieParser());
-
-  const appInstance = app.getHttpAdapter().getInstance();
-  const betterAuth = app.get<BetterAuth>('BetterAuth');
-  // Express 5 (via NestJS 11) requires named wildcards — a bare `*` throws.
-  appInstance.all('/api/auth/*splat', toNodeHandler(betterAuth));
-  appInstance.use(express.json());
-
-  // Configure API prefix for all routes
-  app.setGlobalPrefix('api');
+  configureApp(app);
 
   // Setup Swagger API documentation at /api/docs
   const swaggerConfig = new DocumentBuilder()
