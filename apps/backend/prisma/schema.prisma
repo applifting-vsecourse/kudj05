@@ -54,6 +54,7 @@ model Quack {
 
   // A quack is a poll when it has options: no rows here means a plain quack.
   pollOptions PollOption[]
+  likes       QuackLike[]
 
   @@index([userId])
   // Loads a thread in order and counts its replies.
@@ -91,6 +92,20 @@ model PollVote {
   @@id([quackId, userId])
   @@index([optionId])
   @@map("poll_vote")
+}
+
+// The row is the like; the count is counted from rows. See docs/adr/0002.
+model QuackLike {
+  quack     Quack    @relation(fields: [quackId], references: [id], onDelete: Cascade)
+  quackId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  createdAt DateTime @default(now())
+
+  // One like per person per quack, enforced by the database.
+  @@id([quackId, userId])
+  @@index([userId])
+  @@map("quack_like")
 }
 
 model Session {
@@ -153,6 +168,7 @@ model User {
   accounts        Account[]
   quacks          Quack[]
   pollVotes       PollVote[]
+  quackLikes      QuackLike[]
   role            UserRole  @default(user)
 
   username        String? @db.VarChar(50)
