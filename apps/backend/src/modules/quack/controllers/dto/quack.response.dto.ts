@@ -119,8 +119,8 @@ export class QuackResponseDto {
         parentId: quack.parentId,
         isDeleted: true,
         replyCount: quack.replyCount,
-        likeCount: 0, // not implemented
-        isLikedByMe: false, // not implemented
+        likeCount: 0,
+        isLikedByMe: false,
       };
     }
     if (!quack.user) {
@@ -143,8 +143,8 @@ export class QuackResponseDto {
       parentId: quack.parentId,
       isDeleted: false,
       replyCount: quack.replyCount,
-      likeCount: 0, // not implemented
-      isLikedByMe: false, // not implemented
+      likeCount: quack.likeCount,
+      isLikedByMe: quack.isLikedByMe,
     };
   }
 }

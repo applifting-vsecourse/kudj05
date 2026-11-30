@@ -128,7 +128,7 @@ export class QuacksController {
     summary: 'Delete a quack or a reply',
     description:
       'Authors delete their own quacks; admins and moderators may delete any quack. ' +
-      'The text, mood, poll and votes are wiped; replies under it stay (docs/adr/0001).',
+      'The text, mood, poll, votes and likes are wiped; replies under it stay (docs/adr/0001).',
   })
   @ApiResponse({ status: 204, description: 'Deleted' })
   @ApiResponse({ status: 401, description: 'Not signed in' })

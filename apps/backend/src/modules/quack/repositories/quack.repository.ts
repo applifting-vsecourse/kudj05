@@ -7,7 +7,7 @@ import {
   Quack,
   QuackRef,
 } from '@/modules/quack/domain/quack';
-import { Injectable, NotImplementedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -26,8 +26,8 @@ export type QuackPage = {
 const notDeleted = { deletedAt: null } satisfies Prisma.QuackWhereInput;
 
 // Everything a quack needs to be shown to one viewer: its author, its poll
-// options with their vote counts, that viewer's own vote, and how many live
-// replies it has.
+// options with their vote counts, that viewer's own vote, how many live replies
+// it has, how many people like it and whether the viewer is one of them.
 // The return type is left inferred on purpose: PrismaQuackWithRelations is derived from it.
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 const quackInclude = (viewerId: string) =>
@@ -40,7 +40,8 @@ const quackInclude = (viewerId: string) =>
         votes: { where: { userId: viewerId }, select: { userId: true } },
       },
     },
-    _count: { select: { replies: { where: notDeleted } } },
+    likes: { where: { userId: viewerId }, select: { userId: true } },
+    _count: { select: { replies: { where: notDeleted }, likes: true } },
   }) satisfies Prisma.QuackInclude;
 
 type PrismaQuackWithRelations = Prisma.QuackGetPayload<{
@@ -83,8 +84,9 @@ const mapPrismaQuackToDomain = (quack: PrismaQuackWithRelations): Quack => ({
   parentId: quack.parentId,
   deletedAt: quack.deletedAt,
   replyCount: quack._count.replies,
-  likeCount: 0, // not implemented
-  isLikedByMe: false, // not implemented
+  likeCount: quack._count.likes,
+  // `likes` is already narrowed to the viewer, so there is at most one row.
+  isLikedByMe: quack.likes.length > 0,
 });
 
 /**
@@ -180,8 +182,10 @@ export class QuackRepository {
 
   /**
    * Deleting keeps the row so replies keep their parent, and wipes everything
-   * the author wrote: text, mood, poll options (their votes cascade). Both writes
-   * are one transaction, so a quack is never half deleted. See docs/adr/0001.
+   * the author wrote: text, mood, poll options (their votes cascade), and its likes.
+   * All writes are one transaction, so a quack is never half deleted. The quack is
+   * updated first: that waits for likes in progress, so their rows are deleted too.
+   * See docs/adr/0001 and docs/adr/0002.
    */
   private async tombstone(where: {
     id: string;
@@ -194,6 +198,7 @@ export class QuackRepository {
       });
       if (count === 0) return;
       await tx.pollOption.deleteMany({ where: { quackId: where.id } });
+      await tx.quackLike.deleteMany({ where: { quackId: where.id } });
     });
   }
 
@@ -241,20 +246,56 @@ export class QuackRepository {
   }
 
   /** Saves the user's like; does nothing when they already like it. False when the quack is missing or deleted. */
-  saveLike: (quackId: string, userId: string) => Promise<boolean> = () => {
-    throw new NotImplementedException('not implemented');
-  };
+  async saveLike(quackId: string, userId: string): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      if (!(await this.lockLiveQuack(tx, quackId))) return false;
+      // The primary key (quackId, userId) makes a repeated or simultaneous like a no-op.
+      await tx.quackLike.createMany({
+        data: [{ quackId, userId }],
+        skipDuplicates: true,
+      });
+      return true;
+    });
+  }
 
   /** Takes the user's like back; does nothing when there is none. False when the quack is missing or deleted. */
-  deleteLike: (quackId: string, userId: string) => Promise<boolean> = () => {
-    throw new NotImplementedException('not implemented');
-  };
+  async deleteLike(quackId: string, userId: string): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      if (!(await this.lockLiveQuack(tx, quackId))) return false;
+      await tx.quackLike.deleteMany({ where: { quackId, userId } });
+      return true;
+    });
+  }
 
   /** The likes of a quack as one viewer sees them. */
-  getLikeState: (quackId: string, viewerId: string) => Promise<LikeState> =
-    () => {
-      throw new NotImplementedException('not implemented');
+  async getLikeState(quackId: string, viewerId: string): Promise<LikeState> {
+    const quack = await this.prisma.quack.findUnique({
+      where: { id: quackId },
+      select: {
+        likes: quackInclude(viewerId).likes,
+        _count: { select: { likes: true } },
+      },
+    });
+    return {
+      likeCount: quack?._count.likes ?? 0,
+      isLikedByMe: (quack?.likes.length ?? 0) > 0,
     };
+  }
+
+  /**
+   * Holds off tombstone() until the transaction ends; false when the quack is missing
+   * or deleted. A shared lock, so people liking the same quack don't wait for each other.
+   */
+  private async lockLiveQuack(
+    tx: Prisma.TransactionClient,
+    quackId: string,
+  ): Promise<boolean> {
+    const rows = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "quack"
+      WHERE "id" = ${quackId} AND "deletedAt" IS NULL
+      FOR SHARE`;
+    return rows.length > 0;
+  }
 
   async createQuack(createQuackData: {
     text: string;

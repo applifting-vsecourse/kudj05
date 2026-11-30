@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils"
 
 import type { Quack } from "@/features/quack/api/quackSchemas"
 import { DeleteQuackButton } from "@/features/quack/components/DeleteQuackButton"
+import { QuackLike } from "@/features/quack/components/QuackLike"
 import { QuackPoll } from "@/features/quack/components/QuackPoll"
 import { QuackReplies } from "@/features/quack/components/QuackReplies"
 import { UsersName } from "@/features/quack/components/UsersName"
@@ -23,6 +24,8 @@ type QuackItemProps = {
   canDeleteAny?: boolean
   // Off for the signed-out preview on the landing page, which has no threads to load.
   hasReplies?: boolean
+  // Lists turn it off when nobody is signed in.
+  canLike?: boolean
 }
 
 const replyLabel = (count: number) =>
@@ -33,11 +36,13 @@ export function QuackItem({
   currentUserId,
   canDeleteAny,
   hasReplies = true,
+  canLike = hasReplies,
 }: QuackItemProps) {
   const [isThreadOpen, setIsThreadOpen] = useState(false)
   // Replies are one level deep: a reply has no thread of its own.
   const isReply = quack.parentId !== null
   const hasThread = hasReplies && !isReply && (!quack.isDeleted || quack.replyCount > 0)
+  const hasLike = canLike && !quack.isDeleted
 
   return (
     <article
@@ -76,30 +81,42 @@ export function QuackItem({
           />
         )}
 
-        {hasThread ? (
+        {hasThread || hasLike ? (
           <Collapsible
             open={isThreadOpen}
             onOpenChange={setIsThreadOpen}
           >
-            <CollapsibleTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="-ml-3 text-muted-foreground"
-              >
-                <MessageCircle aria-hidden />
-                {replyLabel(quack.replyCount)}
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <QuackReplies
-                quackId={quack.id}
-                // A deleted quack keeps its replies but takes no new ones.
-                canReply={!quack.isDeleted}
-                currentUserId={currentUserId}
-                canDeleteAny={canDeleteAny}
-              />
-            </CollapsibleContent>
+            <div className="-ml-3 flex flex-wrap items-center gap-2">
+              {hasThread ? (
+                <CollapsibleTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-muted-foreground"
+                  >
+                    <MessageCircle aria-hidden />
+                    {replyLabel(quack.replyCount)}
+                  </Button>
+                </CollapsibleTrigger>
+              ) : null}
+              {hasLike ? (
+                <QuackLike
+                  quackId={quack.id}
+                  likes={quack}
+                />
+              ) : null}
+            </div>
+            {hasThread ? (
+              <CollapsibleContent>
+                <QuackReplies
+                  quackId={quack.id}
+                  // A deleted quack keeps its replies but takes no new ones.
+                  canReply={!quack.isDeleted}
+                  currentUserId={currentUserId}
+                  canDeleteAny={canDeleteAny}
+                />
+              </CollapsibleContent>
+            ) : null}
           </Collapsible>
         ) : null}
       </div>

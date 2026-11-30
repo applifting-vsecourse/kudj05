@@ -93,6 +93,7 @@ export function QuackList({
           quack={quack}
           currentUserId={currentUserId}
           canDeleteAny={canDeleteAny}
+          canLike={currentUserId !== undefined}
         />
       ))}
 

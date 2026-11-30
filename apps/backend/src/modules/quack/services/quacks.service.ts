@@ -16,7 +16,6 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-  NotImplementedException,
 } from '@nestjs/common';
 
 @Injectable()
@@ -77,7 +76,7 @@ export class QuacksService {
   }
 
   /**
-   * Deletes a quack: its text, mood, poll and votes are wiped, the row stays so
+   * Deletes a quack: its text, mood, poll, votes and likes are wiped, the row stays so
    * replies keep their parent (docs/adr/0001). Its author may, and so may an admin or a moderator.
    */
   async deleteQuack(user: Identity, quackId: string): Promise<void> {
@@ -120,14 +119,20 @@ export class QuacksService {
   }
 
   /** Likes a quack or a reply; liking it again changes nothing. */
-  like: (user: Identity, quackId: string) => Promise<LikeState> = () => {
-    throw new NotImplementedException('not implemented');
-  };
+  async like(user: Identity, quackId: string): Promise<LikeState> {
+    // whose like it is comes from the session, never from the request body
+    const isFound = await this.quackRepository.saveLike(quackId, user.id);
+    if (!isFound) throw new NotFoundException('Quack not found');
+    return this.quackRepository.getLikeState(quackId, user.id);
+  }
 
   /** Takes the like back; changes nothing when there is none. */
-  unlike: (user: Identity, quackId: string) => Promise<LikeState> = () => {
-    throw new NotImplementedException('not implemented');
-  };
+  async unlike(user: Identity, quackId: string): Promise<LikeState> {
+    // whose like it is comes from the session, never from the request body
+    const isFound = await this.quackRepository.deleteLike(quackId, user.id);
+    if (!isFound) throw new NotFoundException('Quack not found');
+    return this.quackRepository.getLikeState(quackId, user.id);
+  }
 
   /** A deleted quack counts as gone: deleting it again or replying to it is 404. */
   private async getLiveQuackOrThrow(quackId: string): Promise<QuackRef> {

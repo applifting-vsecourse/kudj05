@@ -69,6 +69,7 @@ export function QuackReplies({
               quack={reply}
               currentUserId={currentUserId}
               canDeleteAny={canDeleteAny}
+              canLike={currentUserId !== undefined}
             />
           ))}
         </div>
