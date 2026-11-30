@@ -1,7 +1,13 @@
 import { PrismaService } from '@/core/prisma/prisma.service';
 import { Prisma } from '@/generated/prisma/client';
-import { Mood, Poll, Quack, QuackRef } from '@/modules/quack/domain/quack';
-import { Injectable } from '@nestjs/common';
+import {
+  LikeState,
+  Mood,
+  Poll,
+  Quack,
+  QuackRef,
+} from '@/modules/quack/domain/quack';
+import { Injectable, NotImplementedException } from '@nestjs/common';
 
 const DEFAULT_PAGE_SIZE = 20;
 
@@ -77,6 +83,8 @@ const mapPrismaQuackToDomain = (quack: PrismaQuackWithRelations): Quack => ({
   parentId: quack.parentId,
   deletedAt: quack.deletedAt,
   replyCount: quack._count.replies,
+  likeCount: 0, // not implemented
+  isLikedByMe: false, // not implemented
 });
 
 /**
@@ -231,6 +239,22 @@ export class QuackRepository {
   async deleteVote(quackId: string, userId: string): Promise<void> {
     await this.prisma.pollVote.deleteMany({ where: { quackId, userId } });
   }
+
+  /** Saves the user's like; does nothing when they already like it. False when the quack is missing or deleted. */
+  saveLike: (quackId: string, userId: string) => Promise<boolean> = () => {
+    throw new NotImplementedException('not implemented');
+  };
+
+  /** Takes the user's like back; does nothing when there is none. False when the quack is missing or deleted. */
+  deleteLike: (quackId: string, userId: string) => Promise<boolean> = () => {
+    throw new NotImplementedException('not implemented');
+  };
+
+  /** The likes of a quack as one viewer sees them. */
+  getLikeState: (quackId: string, viewerId: string) => Promise<LikeState> =
+    () => {
+      throw new NotImplementedException('not implemented');
+    };
 
   async createQuack(createQuackData: {
     text: string;

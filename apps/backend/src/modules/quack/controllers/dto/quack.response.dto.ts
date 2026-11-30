@@ -98,6 +98,12 @@ export class QuackResponseDto {
   @ApiProperty({ description: 'Number of replies that are not deleted' })
   replyCount!: number;
 
+  @ApiProperty({ description: 'Number of people who like it' })
+  likeCount!: number;
+
+  @ApiProperty({ description: 'Whether the signed-in user likes it' })
+  isLikedByMe!: boolean;
+
   static fromDomain(quack: Quack): QuackResponseDto {
     if (quack.deletedAt) {
       // Built from scratch rather than by blanking fields, so nothing the author
@@ -113,6 +119,8 @@ export class QuackResponseDto {
         parentId: quack.parentId,
         isDeleted: true,
         replyCount: quack.replyCount,
+        likeCount: 0, // not implemented
+        isLikedByMe: false, // not implemented
       };
     }
     if (!quack.user) {
@@ -135,6 +143,16 @@ export class QuackResponseDto {
       parentId: quack.parentId,
       isDeleted: false,
       replyCount: quack.replyCount,
+      likeCount: 0, // not implemented
+      isLikedByMe: false, // not implemented
     };
   }
+}
+
+export class LikeResponseDto {
+  @ApiProperty({ description: 'Number of people who like the quack' })
+  likeCount!: number;
+
+  @ApiProperty({ description: 'Whether the signed-in user likes it' })
+  isLikedByMe!: boolean;
 }

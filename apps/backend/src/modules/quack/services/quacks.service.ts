@@ -1,4 +1,10 @@
-import { Mood, Poll, Quack, QuackRef } from '@/modules/quack/domain/quack';
+import {
+  LikeState,
+  Mood,
+  Poll,
+  Quack,
+  QuackRef,
+} from '@/modules/quack/domain/quack';
 import {
   QuackPage,
   QuackRepository,
@@ -10,6 +16,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  NotImplementedException,
 } from '@nestjs/common';
 
 @Injectable()
@@ -111,6 +118,16 @@ export class QuacksService {
     await this.quackRepository.deleteVote(quackId, user.id);
     return this.getPollOrThrow(user, quackId);
   }
+
+  /** Likes a quack or a reply; liking it again changes nothing. */
+  like: (user: Identity, quackId: string) => Promise<LikeState> = () => {
+    throw new NotImplementedException('not implemented');
+  };
+
+  /** Takes the like back; changes nothing when there is none. */
+  unlike: (user: Identity, quackId: string) => Promise<LikeState> = () => {
+    throw new NotImplementedException('not implemented');
+  };
 
   /** A deleted quack counts as gone: deleting it again or replying to it is 404. */
   private async getLiveQuackOrThrow(quackId: string): Promise<QuackRef> {

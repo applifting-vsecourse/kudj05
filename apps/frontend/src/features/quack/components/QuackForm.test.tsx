@@ -30,6 +30,8 @@ describe("QuackForm mood", () => {
       isDeleted: false,
       parentId: null,
       replyCount: 0,
+      likeCount: 0,
+      isLikedByMe: false,
       createdAt: new Date("2026-01-01T12:00:00Z"),
       user: { id: "u1", name: "Caffeinated Duck", username: "CaffeinatedDuck" },
     })
@@ -96,6 +98,8 @@ describe("QuackForm poll", () => {
       isDeleted: false,
       parentId: null,
       replyCount: 0,
+      likeCount: 0,
+      isLikedByMe: false,
       createdAt: new Date("2026-01-01T12:00:00Z"),
       user: { id: "u1", name: "Caffeinated Duck", username: "CaffeinatedDuck" },
     })

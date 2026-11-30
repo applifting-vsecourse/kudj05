@@ -18,6 +18,8 @@ const quack = (id: string, text: string) => ({
   isDeleted: false,
   parentId: null,
   replyCount: 0,
+  likeCount: 0,
+  isLikedByMe: false,
   createdAt: "2026-01-01T12:00:00Z",
   user: { id: "u1", name: "Caffeinated Duck", username: "CaffeinatedDuck" },
 })
