@@ -50,3 +50,110 @@ jobs:
 
       - name: Build frontend
         run: pnpm frontend build
+
+  # API against a real database: *.int-spec.ts.
+  test-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: quacker
+          POSTGRES_PASSWORD: quacker
+          POSTGRES_DB: quacker_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U quacker -d quacker_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Integration tests
+        run: pnpm backend test:int
+
+  # The whole app in a browser: CI starts the database, the backend and the frontend.
+  test-e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: quacker
+          POSTGRES_PASSWORD: quacker
+          POSTGRES_DB: quacker
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U quacker -d quacker"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Create env files
+        run: pnpm env:check
+
+      - name: Build the app
+        run: pnpm backend build && pnpm frontend build
+
+      - name: Migrate and seed the database
+        run: pnpm backend migrate && pnpm backend seed
+
+      - name: Install the browser
+        run: pnpm frontend exec playwright install --with-deps chromium
+
+      - name: Start the app
+        run: |
+          (cd apps/backend && exec node --env-file=.env dist/main) > backend.log 2>&1 &
+          (cd apps/frontend && exec pnpm exec vite preview --port 3050 --strictPort) > frontend.log 2>&1 &
+          curl -fsS -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:4050/api/docs
+          curl -fsS -o /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3050
+
+      - name: End-to-end tests
+        run: pnpm frontend test:e2e
+
+      - name: App logs
+        if: failure()
+        run: tail -n 100 backend.log frontend.log
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-traces
+          path: apps/frontend/test-results
+
+  # Tests are the spec. Red when a PR removes or rewrites lines of existing tests, so
+  # a person looks at why. Deliberately not a required check: it doesn't block the merge.
+  test-changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Existing tests are unchanged
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: ./scripts/check-test-changes.sh "$BASE_SHA" "$HEAD_SHA"
