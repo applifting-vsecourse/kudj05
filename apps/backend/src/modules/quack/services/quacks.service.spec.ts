@@ -375,7 +375,7 @@ describe('QuacksService', () => {
       });
     });
 
-    it('rejects an option that belongs to another poll', async () => {
+    it('rejects an option of another poll', async () => {
       const repository = mock<QuackRepository>();
       repository.getPoll.mockResolvedValue(aPoll());
 
